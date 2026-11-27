@@ -1238,3 +1238,5 @@ button.mode[aria-pressed="true"] .mode-name { color: var(--accent); }
 .small-deck { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-soft); }
 .small-deck b { color: var(--ink); font-weight: 600; }
 .small-deck + .print-links { margin-top: 10px; }
+.back-links { margin: 12px 0 0; font-size: 14.5px; color: var(--ink-soft); }
+.back-links a { color: var(--accent); font-weight: 600; }

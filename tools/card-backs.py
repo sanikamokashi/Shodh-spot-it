@@ -22,11 +22,11 @@ def wordmark(cx, cy, width, fill):
     return (f'<g transform="translate({cx - width / 2:.2f} {cy + 395 * k:.2f}) scale({k:.5f}) translate(20 0)">'
             f'<path d="{WORD}" fill="{fill}"/></g>')
 
-def big_kolam(name, cx, cy, size, line, dot, lw, dot_r=None, opacity=1):
+def big_kolam(name, cx, cy, size, line, dot, lw, dot_r=None, opacity=1, rot=0):
     path, dots, scale = kolam_parts(name)
     k = size / 1000 * scale
     ds = ''.join(f'<circle cx="{x}" cy="{y}" r="{dot_r or float(r) * 1.6}"/>' for x, y, r in dots)
-    return (f'<g transform="translate({cx} {cy}) scale({k:.4f})" opacity="{opacity}">'
+    return (f'<g transform="translate({cx} {cy}) rotate({rot}) scale({k:.4f})" opacity="{opacity}">'
             f'<path d="{path}" fill="none" stroke="{line}" stroke-width="{lw / k:.2f}" stroke-linecap="round" stroke-linejoin="round"/>'
             f'<g fill="{dot}">{ds}</g></g>')
 
@@ -55,11 +55,25 @@ def svg(shape, body, bg):
             f'<rect x="{-BLEED}" y="{-BLEED}" width="{w + 2 * BLEED}" height="{h + 2 * BLEED}" fill="{bg}"/>{body}</svg>')
 
 def back_lattice(shape):
-    """Jade, an all-over ivory kolam lattice, a gold शोध on an ivory medallion."""
+    """Jade, an all-over ivory kolam lattice reaching into the corners, a gold शोध on
+    an ivory medallion (round cards) or a rounded-rectangle panel (rectangular cards)."""
     w, h = SHAPES[shape]; cx, cy = w / 2, h / 2
-    pat = big_kolam('kolam-lattice', cx, cy, max(w, h) * 1.25, IVORY, GOLD_LIGHT, 1.4, opacity=.5)
-    med = (f'<circle cx="{cx}" cy="{cy}" r="78" fill="{IVORY}"/>'
-           f'<circle cx="{cx}" cy="{cy}" r="71" fill="none" stroke="{GOLD}" stroke-width="1.6"/>' + wordmark(cx, cy, 104, GOLD))
+    # the lattice is a diamond (its edge sits about 0.47 x size from the centre along each
+    # axis), so it's drawn big enough that the diamond's edges pass every corner of the card
+    # and its bleed: no plain patches on the diagonals
+    if shape == 'rect':
+        size = (w + h + 4 * BLEED) * 1.15
+    else:
+        size = (w + 2 * BLEED) * 1.6
+    pat = big_kolam('kolam-lattice', cx, cy, size, IVORY, GOLD_LIGHT, 1.4, opacity=.5)
+    if shape == 'round':
+        med = (f'<circle cx="{cx}" cy="{cy}" r="78" fill="{IVORY}"/>'
+               f'<circle cx="{cx}" cy="{cy}" r="71" fill="none" stroke="{GOLD}" stroke-width="1.6"/>' + wordmark(cx, cy, 104, GOLD))
+    else:
+        pw, ph = 190, 128
+        med = (f'<rect x="{cx - pw / 2}" y="{cy - ph / 2}" width="{pw}" height="{ph}" rx="16" fill="{IVORY}"/>'
+               f'<rect x="{cx - pw / 2 + 7}" y="{cy - ph / 2 + 7}" width="{pw - 14}" height="{ph - 14}" rx="11" fill="none" stroke="{GOLD}" stroke-width="1.6"/>'
+               + wordmark(cx, cy, 124, GOLD))
     return svg(shape, pat + med, JADE)
 
 def back_border(shape):
