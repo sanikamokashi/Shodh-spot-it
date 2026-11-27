@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Lays out every round card so no two symbols touch and nothing crosses the edge.
+"""Lays out every card so no two symbols touch and nothing crosses the edge.
+
+Round cards (both decks): one symbol in the middle, the rest in a ring.
+Rectangular cards (the full deck, 2.5:3.5 like playing cards): symbols scattered
+at mixed sizes; of many tries, the most evenly spread layout is kept.
 
 Reads deck.js, places each card's symbols (one in the middle, the rest in a ring;
 mixed sizes, tilted, now and then upside down) using the transparent symbol
@@ -82,11 +86,66 @@ def to_js(name, cards):
     rows = ',\n'.join('  [' + ', '.join(f"['{s}', {x}, {y}, {w}, {r}]" for s, x, y, w, r in c) + ']' for c in cards)
     return f'window.{name} = [\n{rows}\n];\n'
 
+# ---- rectangular cards ----
+RW, RH = 500, 700            # a card drawn 500 x 700 px while checking (5:7)
+REDGE = 0.05 * RW            # clear space kept inside the cutting line
+RINSIDE = np.zeros((RH, RW), bool); RINSIDE[int(REDGE):RH - int(REDGE), int(REDGE):RW - int(REDGE)] = True
+SIZES = [44, 40, 38, 36, 34, 33, 32, 30]   # symbol widths, % of the card's width
+
+def try_rect(ids, rand, scale):
+    """Biggest symbol first; each goes in the emptiest spot it fits (best of many
+    random spots that keep the gap), so the card fills evenly."""
+    order = ids[:]; rand.shuffle(order)
+    taken = np.zeros((RH, RW), bool); placed = []; centres = []
+    for sid, sw in zip(order, SIZES):
+        sw = sw * scale * rand.uniform(0.95, 1.05)
+        rot = (180 if rand.random() < 0.12 else 0) + rand.randint(-35, 35)
+        m = outline(sid, round(sw / 100 * RW), rot)
+        h, w = m.shape
+        if RW - 2 * int(REDGE) <= w or RH - 2 * int(REDGE) <= h: return None
+        halo = grow(np.pad(m, GAP), GAP)
+        best = None
+        for _ in range(400):
+            x0 = rand.randint(int(REDGE), RW - int(REDGE) - w); y0 = rand.randint(int(REDGE), RH - int(REDGE) - h)
+            ys, xs = slice(y0 - GAP, y0 + h + GAP), slice(x0 - GAP, x0 + w + GAP)
+            if (halo & taken[ys, xs]).any(): continue
+            cx, cy = x0 + w / 2, y0 + h / 2
+            # room around it: distance to the nearest symbol already placed, and to the edges
+            room = min([np.hypot(cx - a, cy - b) for a, b in centres] + [2 * min(cx, RW - cx, cy, RH - cy)])
+            if best is None or room > best[0]: best = (room, x0, y0)
+        if best is None: return None
+        _, x0, y0 = best
+        taken[y0:y0 + h, x0:x0 + w] |= m
+        centres.append((x0 + w / 2, y0 + h / 2))
+        placed.append([sid, round((x0 + w / 2) / RW * 100, 1), round((y0 + h / 2) / RH * 100, 1), round(sw, 1), rot])
+    return placed
+
+def spread(p):
+    # the closest two symbols' centres, in card pixels: bigger means more evenly spread
+    pts = [(x / 100 * RW, y / 100 * RH) for _, x, y, _, _ in p]
+    return min(np.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(pts) for b in pts[i + 1:])
+
+def lay_out_rect(deck, seed, keep=6):
+    out = []
+    for k, ids in enumerate(deck):
+        rand = random.Random(seed * 1000 + k); good = []; scale = 1.0; tries = 0
+        while len(good) < keep:
+            tries += 1
+            got = try_rect(ids, rand, scale)
+            if got: good.append(got)
+            if tries % 40 == 0 and not good: scale -= 0.03
+        best = max(good, key=spread)
+        out.append(best)
+        print(f'  card {k + 1}: {tries} tries, scale {scale:.2f}, closest centres {spread(best):.0f}px', flush=True)
+    return out
+
 if __name__ == '__main__':
     js = ('// Where each symbol sits on each round card: [symbol, x %, y %, width %, rotation deg].\n'
           '// Made by tools/card-layouts.py so no two symbols touch and nothing crosses the edge.\n')
     for name, seed in (('SHODH_DECK', 1), ('SHODH_DECK_6', 2)):
         print(name)
         js += to_js(name.replace('DECK', 'LAYOUT'), lay_out(read_deck(name), seed))
+    print('SHODH_DECK (rectangular)')
+    js += to_js('SHODH_LAYOUT_RECT', lay_out_rect(read_deck('SHODH_DECK'), 3))
     open('card-layouts.js', 'w').write(js)
     print('wrote card-layouts.js')

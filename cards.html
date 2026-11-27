@@ -7,12 +7,16 @@
   <meta name="robots" content="noindex">
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;600&family=Rozha+One&display=swap" rel="stylesheet">
   <style>
-    /* Printable round Shodh cards, 3.5 inches across, six to a page.
-       Open cards.html?size=letter or ?size=a4 (add &deck=small for the 6-symbol deck)
-       and print / save as PDF. The PDFs in downloads/ are made from this page
+    /* Printable Shodh cards. Round: 3.5 inches across, six to a page.
+       Rectangular (&shape=rect): 3.6 x 5.04 inches (playing-card proportions), four to a page.
+       Open cards.html?size=letter or ?size=a4 (add &deck=small for the 6-symbol round deck)
+       and print / save as PDF. A dotted line shows where to cut.
+       Backs: add &side=back&back=lattice|frame|kolam|rice (designs in card-backs.js,
+       drawn by tools/card-backs.py). Each card sits in the same spot as on the fronts,
+       and the backs run 0.1in past the cut, so a double-sided print lines up. The PDFs in downloads/ are made from this page
        (tools/build-cards.sh). Which symbols go on which card: deck.js; where they sit: card-layouts.js
        (python3 tools/card-layouts.py). Symbols with transparent backgrounds: images/symbols-cut/. */
-    :root { --d: 3.5in; --edge: #0f6e6e; }
+    :root { --cw: 3.5in; --ch: 3.5in; --cut: #8fb7b0; }
     * { box-sizing: border-box; }
     html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; background: #e9e4d8; font: 14px/1.4 Mukta, system-ui, sans-serif; color: #2b1b12; }
@@ -20,9 +24,17 @@
     .bar a, .bar button { font: 600 14px Mukta, sans-serif; color: #0f6e6e; background: none; border: 0; cursor: pointer; text-decoration: none; padding: 6px 4px; }
     .bar a.is-on { color: #2b1b12; text-decoration: underline; text-underline-offset: 4px; }
     .bar button { color: #fff; background: #0f6e6e; padding: 9px 16px; border-radius: 4px; }
-    .page { width: var(--pw); height: var(--ph); margin: 24px auto; background: #fff; display: grid; grid-template-columns: repeat(2, var(--d)); grid-auto-rows: var(--d); justify-content: center; align-content: center; gap: var(--gap); box-shadow: 0 6px 24px rgba(0, 0, 0, .15); break-after: page; }
+    .page { width: var(--pw); height: var(--ph); margin: 24px auto; background: #fff; display: grid; grid-template-columns: repeat(2, var(--cw)); grid-auto-rows: var(--ch); justify-content: center; align-content: center; gap: var(--gap); box-shadow: 0 6px 24px rgba(0, 0, 0, .15); break-after: page; }
     .page:last-child { break-after: auto; }
-    .card { position: relative; width: var(--d); height: var(--d); border-radius: 50%; border: 1.6pt solid var(--edge); overflow: hidden; background: #fff; }
+    /* where to cut: a fine dotted line on the card's edge */
+    .card { position: relative; width: var(--cw); height: var(--ch); border-radius: 50%; background: #fff; }   /* no clipping needed: the layouts keep every symbol inside the edge */
+    /* where to cut: one fine dotted line, drawn as a single SVG shape (a dotted CSS border becomes thousands of shapes in the PDF) */
+    .card .cut { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .card .cut * { fill: none; stroke: var(--cut); stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 4.2; }
+    .card.is-rect { border-radius: 0; }
+    .card.is-back { overflow: visible; background: none; }
+    .card.is-back .bleed { position: absolute; inset: -0.1in; border-radius: inherit; overflow: hidden; }
+    .card.is-back svg { display: block; width: 100%; height: 100%; }
     .card img { position: absolute; height: auto; transform: translate(-50%, -50%) rotate(var(--r)); }
     @media print {
       body { background: #fff; }
@@ -40,33 +52,43 @@
   <main id="pages"></main>
   <script src="deck.js"></script>
   <script src="card-layouts.js"></script>
+  <script src="card-backs.js"></script>
   <script>
     (function () {
       var q = new URLSearchParams(location.search);
       var size = q.get('size') === 'a4' ? 'a4' : 'letter';
-      var small = q.get('deck') === 'small';
-      var deck = small ? window.SHODH_DECK_6 : window.SHODH_DECK;
-      // three rows of 3.5in circles take 10.5in, so on Letter (11in tall) the rows sit close together
-      var PAGE = size === 'a4' ? { w: '210mm', h: '297mm', gap: '0.28in 0.45in' } : { w: '8.5in', h: '11in', gap: '0.08in 0.5in' };
+      var rect = q.get('shape') === 'rect';
+      var small = !rect && q.get('deck') === 'small';
+      var layouts = rect ? window.SHODH_LAYOUT_RECT : small ? window.SHODH_LAYOUT_6 : window.SHODH_LAYOUT;
+      // round: three rows of 3.5in circles take 10.5in, so on Letter (11in tall) the rows sit close together
+      var GAPS = rect ? { letter: '0.3in 0.4in', a4: '0.4in 0.4in' } : { letter: '0.08in 0.5in', a4: '0.28in 0.45in' };
       var root = document.documentElement.style;
-      root.setProperty('--pw', PAGE.w); root.setProperty('--ph', PAGE.h); root.setProperty('--gap', PAGE.gap);
+      root.setProperty('--pw', size === 'a4' ? '210mm' : '8.5in');
+      root.setProperty('--ph', size === 'a4' ? '297mm' : '11in');
+      root.setProperty('--gap', GAPS[size]);
+      if (rect) { root.setProperty('--cw', '3.6in'); root.setProperty('--ch', '5.04in'); }
       var st = document.createElement('style');
       st.textContent = '@page { size: ' + (size === 'a4' ? 'A4' : 'letter') + ' portrait; margin: 0; }';
       document.head.appendChild(st);
+      var back = q.get('side') === 'back' ? (window.SHODH_BACKS || {})[q.get('back') || 'lattice'] : null;
+      var keep = (rect ? '&shape=rect' : '') + (small ? '&deck=small' : '') + (back ? '&side=back&back=' + (q.get('back') || 'lattice') : '');
       document.getElementById('links').innerHTML = ['letter', 'a4'].map(function (s) {
-        return '<a href="?size=' + s + (small ? '&deck=small' : '') + '"' + (s === size ? ' class="is-on"' : '') + '>' + (s === 'a4' ? 'A4' : 'US Letter') + '</a>';
+        return '<a href="?size=' + s + keep + '"' + (s === size ? ' class="is-on"' : '') + '>' + (s === 'a4' ? 'A4' : 'US Letter') + '</a>';
       }).join(' · ');
-      if (!deck) { document.getElementById('pages').innerHTML = '<p style="text-align:center">This deck isn’t ready yet.</p>'; return; }
+      if (!layouts) { document.getElementById('pages').innerHTML = '<p style="text-align:center">This deck isn’t ready yet.</p>'; return; }
 
       // where each symbol sits on each card: card-layouts.js, made by tools/card-layouts.py,
       // which checks that no two symbols touch and nothing crosses the cutting line
-      var layouts = small ? window.SHODH_LAYOUT_6 : window.SHODH_LAYOUT;
-      var html = '', perPage = 6;
+      var html = '', perPage = rect ? 4 : 6;
+      // the cutting line, in points (1/72in), so the dots come out the same size on both shapes
+      var CUT = rect ? '<svg class="cut" viewBox="0 0 259.2 362.88"><rect x="0.65" y="0.65" width="257.9" height="361.58"/></svg>'
+                     : '<svg class="cut" viewBox="0 0 252 252"><circle cx="126" cy="126" r="125.35"/></svg>';
       layouts.forEach(function (card, k) {
         if (k % perPage === 0) html += (k ? '</section>' : '') + '<section class="page">';
-        html += '<div class="card" aria-label="Card ' + (k + 1) + '">' + card.map(function (p) {
+        if (back) { html += '<div class="card is-back' + (rect ? ' is-rect' : '') + '"><div class="bleed">' + back[rect ? 'rect' : 'round'] + '</div></div>'; return; }
+        html += '<div class="card' + (rect ? ' is-rect' : '') + '" aria-label="Card ' + (k + 1) + '">' + card.map(function (p) {
           return '<img src="images/symbols-cut/' + p[0] + '.png" alt="" style="left:' + p[1] + '%;top:' + p[2] + '%;width:' + p[3] + '%;--r:' + p[4] + 'deg">';
-        }).join('') + '</div>';
+        }).join('') + CUT + '</div>';
       });
       document.getElementById('pages').innerHTML = html + '</section>';
     })();
