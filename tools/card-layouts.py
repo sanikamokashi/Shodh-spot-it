@@ -2,8 +2,11 @@
 """Lays out every card so no two symbols touch and nothing crosses the edge.
 
 Round cards (both decks): one symbol in the middle, the rest in a ring.
-Rectangular cards (the full deck, 2.5:3.5 like playing cards): symbols scattered
-at mixed sizes; of many tries, the most evenly spread layout is kept.
+Rectangular cards (the full deck): each card is a quarter of the page, so the page
+is cut into four with two cuts; one layout for US Letter (4.25 x 5.5in) and one for
+A4 (4.13 x 5.85in). Symbols scattered at mixed sizes, kept 0.3in from every edge
+(printers can't print to the paper's edge); of many tries, the most evenly spread
+layout is kept.
 
 Reads deck.js, places each card's symbols (one in the middle, the rest in a ring;
 mixed sizes, tilted, now and then upside down) using the transparent symbol
@@ -87,9 +90,14 @@ def to_js(name, cards):
     return f'window.{name} = [\n{rows}\n];\n'
 
 # ---- rectangular cards ----
-RW, RH = 500, 700            # a card drawn 500 x 700 px while checking (5:7)
-REDGE = 0.05 * RW            # clear space kept inside the cutting line
-RINSIDE = np.zeros((RH, RW), bool); RINSIDE[int(REDGE):RH - int(REDGE), int(REDGE):RW - int(REDGE)] = True
+RW, RH, REDGE, RINSIDE = 500, 700, 0, None      # set per paper size by use_page()
+
+def use_page(w_in, h_in):
+    """Check cards w_in x h_in inches, drawn 500px wide, with 0.3in clear at every edge."""
+    global RW, RH, REDGE, RINSIDE
+    RW, RH = 500, round(500 * h_in / w_in)
+    REDGE = 0.3 / w_in * RW
+    RINSIDE = np.zeros((RH, RW), bool); RINSIDE[int(REDGE):RH - int(REDGE), int(REDGE):RW - int(REDGE)] = True
 SIZES = [44, 40, 38, 36, 34, 33, 32, 30]   # symbol widths, % of the card's width
 
 def try_rect(ids, rand, scale):
@@ -145,7 +153,9 @@ if __name__ == '__main__':
     for name, seed in (('SHODH_DECK', 1), ('SHODH_DECK_6', 2)):
         print(name)
         js += to_js(name.replace('DECK', 'LAYOUT'), lay_out(read_deck(name), seed))
-    print('SHODH_DECK (rectangular)')
-    js += to_js('SHODH_LAYOUT_RECT', lay_out_rect(read_deck('SHODH_DECK'), 3))
+    for name, (w_in, h_in), seed in (('SHODH_LAYOUT_RECT_LETTER', (4.25, 5.5), 3), ('SHODH_LAYOUT_RECT_A4', (210 / 50.8, 297 / 50.8), 4)):
+        print(name)
+        use_page(w_in, h_in)
+        js += to_js(name, lay_out_rect(read_deck('SHODH_DECK'), seed))
     open('card-layouts.js', 'w').write(js)
     print('wrote card-layouts.js')

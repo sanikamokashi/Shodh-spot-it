@@ -43,38 +43,44 @@ def dot_grid(w, h, step, r, fill, opacity):
     return (f'<pattern id="P" width="{step}" height="{step}" patternUnits="userSpaceOnUse"><circle cx="{step / 2}" cy="{step / 2}" r="{r}" fill="{fill}" opacity="{opacity}"/></pattern>'
             f'<rect x="-50" y="-50" width="{w + 100}" height="{h + 100}" fill="url(#P)"/>')
 
-# card sizes in hundredths of an inch; backs run 0.1in past the cut line (bleed) so a
-# slightly off duplex print still has no white edge
+# card sizes in hundredths of an inch. Round backs run 0.1in past the cut line (bleed) so
+# a slightly off duplex print still has no white edge. Rectangular cards are a quarter of
+# the page (their outer edges are the paper's edges, which most printers can't print to),
+# so their backs have an off-white frame instead of a bleed.
 BLEED = 10
-SHAPES = {'round': (350, 350), 'rect': (360, 504)}
+SHAPES = {'round': (350, 350), 'rect-letter': (425, 550), 'rect-a4': (413.39, 584.65)}
+FRAME = 30                      # the off-white frame on rectangular backs (0.3in)
 
 def svg(shape, body, bg):
-    w, h = SHAPES[shape]
-    vb = f'{-BLEED} {-BLEED} {w + 2 * BLEED} {h + 2 * BLEED}'
+    w, h = SHAPES[shape]; b = BLEED if shape == 'round' else 0
+    vb = f'{-b} {-b} {w + 2 * b} {h + 2 * b}'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" preserveAspectRatio="none">'
-            f'<rect x="{-BLEED}" y="{-BLEED}" width="{w + 2 * BLEED}" height="{h + 2 * BLEED}" fill="{bg}"/>{body}</svg>')
+            f'<rect x="{-b}" y="{-b}" width="{w + 2 * b}" height="{h + 2 * b}" fill="{bg}"/>{body}</svg>')
 
 def back_lattice(shape):
-    """Jade, an all-over ivory kolam lattice reaching into the corners, a gold शोध on
-    an ivory medallion (round cards) or a rounded-rectangle panel (rectangular cards)."""
+    """Jade with an all-over ivory kolam lattice and a gold शोध: round cards have an ivory
+    medallion; quarter-page rectangles have an off-white frame, a jade panel with rounded
+    corners, and an ivory rounded-rectangle panel in the middle."""
     w, h = SHAPES[shape]; cx, cy = w / 2, h / 2
     # the lattice is a diamond (its edge sits about 0.47 x size from the centre along each
-    # axis), so it's drawn big enough that the diamond's edges pass every corner of the card
-    # and its bleed: no plain patches on the diagonals
-    if shape == 'rect':
-        size = (w + h + 4 * BLEED) * 1.15
-    else:
-        size = (w + 2 * BLEED) * 1.6
-    pat = big_kolam('kolam-lattice', cx, cy, size, IVORY, GOLD_LIGHT, 1.4, opacity=.5)
+    # axis), so it's drawn big enough to pass every corner: no plain patches on the diagonals
     if shape == 'round':
+        pat = big_kolam('kolam-lattice', cx, cy, (w + 2 * BLEED) * 1.6, IVORY, GOLD_LIGHT, 1.4, opacity=.5)
         med = (f'<circle cx="{cx}" cy="{cy}" r="78" fill="{IVORY}"/>'
                f'<circle cx="{cx}" cy="{cy}" r="71" fill="none" stroke="{GOLD}" stroke-width="1.6"/>' + wordmark(cx, cy, 104, GOLD))
-    else:
-        pw, ph = 190, 128
-        med = (f'<rect x="{cx - pw / 2}" y="{cy - ph / 2}" width="{pw}" height="{ph}" rx="16" fill="{IVORY}"/>'
-               f'<rect x="{cx - pw / 2 + 7}" y="{cy - ph / 2 + 7}" width="{pw - 14}" height="{ph - 14}" rx="11" fill="none" stroke="{GOLD}" stroke-width="1.6"/>'
-               + wordmark(cx, cy, 124, GOLD))
-    return svg(shape, pat + med, JADE)
+        return svg(shape, pat + med, JADE)
+    iw, ih = w - 2 * FRAME, h - 2 * FRAME
+    clip = f'clip-{shape}'
+    pat = big_kolam('kolam-lattice', cx, cy, (iw + ih) * 1.15, IVORY, GOLD_LIGHT, 1.4, opacity=.5)
+    pw, ph = 200, 134
+    body = (f'<defs><clipPath id="{clip}"><rect x="{FRAME}" y="{FRAME}" width="{iw}" height="{ih}" rx="14"/></clipPath></defs>'
+            f'<rect x="{FRAME}" y="{FRAME}" width="{iw}" height="{ih}" rx="14" fill="{JADE}"/>'
+            f'<g clip-path="url(#{clip})">{pat}</g>'
+            f'<rect x="{FRAME + 6}" y="{FRAME + 6}" width="{iw - 12}" height="{ih - 12}" rx="10" fill="none" stroke="{GOLD}" stroke-width="1.2" opacity=".8"/>'
+            f'<rect x="{cx - pw / 2}" y="{cy - ph / 2}" width="{pw}" height="{ph}" rx="16" fill="{IVORY}"/>'
+            f'<rect x="{cx - pw / 2 + 7}" y="{cy - ph / 2 + 7}" width="{pw - 14}" height="{ph - 14}" rx="11" fill="none" stroke="{GOLD}" stroke-width="1.6"/>'
+            + wordmark(cx, cy, 130, GOLD))
+    return svg(shape, body, IVORY)
 
 def back_border(shape):
     """Off-white, a jade kolam frame of small motifs, a jade शोध."""

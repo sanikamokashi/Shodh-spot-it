@@ -8,7 +8,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;600&family=Rozha+One&display=swap" rel="stylesheet">
   <style>
     /* Printable Shodh cards. Round: 3.5 inches across, six to a page.
-       Rectangular (&shape=rect): 3.6 x 5.04 inches (playing-card proportions), four to a page.
+       Rectangular (&shape=rect): each card is a quarter of the page (4.25 x 5.5in on Letter,
+       105 x 148.5mm on A4), so two cuts along the dotted centre lines make four cards.
        Open cards.html?size=letter or ?size=a4 (add &deck=small for the 6-symbol round deck)
        and print / save as PDF. A dotted line shows where to cut.
        Backs: add &side=back&back=lattice|frame|kolam|rice (designs in card-backs.js,
@@ -32,14 +33,20 @@
     .card .cut { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
     .card .cut * { fill: none; stroke: var(--cut); stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 4.2; }
     .card.is-rect { border-radius: 0; }
+    /* rectangular cards fill the page in quarters: no gaps, one dotted line down the middle and one across */
+    .page.is-quarters { position: relative; grid-template-columns: 1fr 1fr; grid-auto-rows: 50%; gap: 0; }
+    .page.is-quarters .card { width: 100%; height: 100%; }
+    .page .centre-cut { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .page .centre-cut line { stroke: var(--cut); stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 4.2; }
     .card.is-back { overflow: visible; background: none; }
     .card.is-back .bleed { position: absolute; inset: -0.1in; border-radius: inherit; overflow: hidden; }
+    .card.is-back.is-rect .bleed { inset: 0; }   /* quarter-page backs have an off-white frame, so no bleed */
     .card.is-back svg { display: block; width: 100%; height: 100%; }
     .card img { position: absolute; height: auto; transform: translate(-50%, -50%) rotate(var(--r)); }
     @media print {
       body { background: #fff; }
       .bar { display: none; }
-      .page { margin: 0; box-shadow: none; }
+      .page { margin: 0; box-shadow: none; overflow: hidden; }   /* no sliver spilling onto an extra page */
     }
   </style>
 </head>
@@ -59,14 +66,13 @@
       var size = q.get('size') === 'a4' ? 'a4' : 'letter';
       var rect = q.get('shape') === 'rect';
       var small = !rect && q.get('deck') === 'small';
-      var layouts = rect ? window.SHODH_LAYOUT_RECT : small ? window.SHODH_LAYOUT_6 : window.SHODH_LAYOUT;
+      var layouts = rect ? window['SHODH_LAYOUT_RECT_' + size.toUpperCase()] : small ? window.SHODH_LAYOUT_6 : window.SHODH_LAYOUT;
       // round: three rows of 3.5in circles take 10.5in, so on Letter (11in tall) the rows sit close together
-      var GAPS = rect ? { letter: '0.3in 0.4in', a4: '0.4in 0.4in' } : { letter: '0.08in 0.5in', a4: '0.28in 0.45in' };
+      var GAPS = rect ? { letter: '0', a4: '0' } : { letter: '0.08in 0.5in', a4: '0.28in 0.45in' };
       var root = document.documentElement.style;
       root.setProperty('--pw', size === 'a4' ? '210mm' : '8.5in');
       root.setProperty('--ph', size === 'a4' ? '297mm' : '11in');
       root.setProperty('--gap', GAPS[size]);
-      if (rect) { root.setProperty('--cw', '3.6in'); root.setProperty('--ch', '5.04in'); }
       var st = document.createElement('style');
       st.textContent = '@page { size: ' + (size === 'a4' ? 'A4' : 'letter') + ' portrait; margin: 0; }';
       document.head.appendChild(st);
@@ -80,17 +86,19 @@
       // where each symbol sits on each card: card-layouts.js, made by tools/card-layouts.py,
       // which checks that no two symbols touch and nothing crosses the cutting line
       var html = '', perPage = rect ? 4 : 6;
-      // the cutting line, in points (1/72in), so the dots come out the same size on both shapes
-      var CUT = rect ? '<svg class="cut" viewBox="0 0 259.2 362.88"><rect x="0.65" y="0.65" width="257.9" height="361.58"/></svg>'
-                     : '<svg class="cut" viewBox="0 0 252 252"><circle cx="126" cy="126" r="125.35"/></svg>';
+      // the cutting line, in points (1/72in) so the dots are the same size everywhere: round cards
+      // each get a circle; quarter-page rectangles share two lines through the middle of the page
+      var CUT = rect ? '' : '<svg class="cut" viewBox="0 0 252 252"><circle cx="126" cy="126" r="125.35"/></svg>';
+      var PW = size === 'a4' ? 595.28 : 612, PH = size === 'a4' ? 841.89 : 792;
+      var CENTRE = rect ? '<svg class="centre-cut" viewBox="0 0 ' + PW + ' ' + PH + '"><line x1="' + PW / 2 + '" y1="0" x2="' + PW / 2 + '" y2="' + PH + '"/><line x1="0" y1="' + PH / 2 + '" x2="' + PW + '" y2="' + PH / 2 + '"/></svg>' : '';
       layouts.forEach(function (card, k) {
-        if (k % perPage === 0) html += (k ? '</section>' : '') + '<section class="page">';
-        if (back) { html += '<div class="card is-back' + (rect ? ' is-rect' : '') + '"><div class="bleed">' + back[rect ? 'rect' : 'round'] + '</div></div>'; return; }
+        if (k % perPage === 0) html += (k ? (back ? '' : CENTRE) + '</section>' : '') + '<section class="page' + (rect ? ' is-quarters' : '') + '">';
+        if (back) { html += '<div class="card is-back' + (rect ? ' is-rect' : '') + '"><div class="bleed">' + back[rect ? 'rect-' + size : 'round'] + '</div></div>'; return; }
         html += '<div class="card' + (rect ? ' is-rect' : '') + '" aria-label="Card ' + (k + 1) + '">' + card.map(function (p) {
           return '<img src="images/symbols-cut/' + p[0] + '.png" alt="" style="left:' + p[1] + '%;top:' + p[2] + '%;width:' + p[3] + '%;--r:' + p[4] + 'deg">';
         }).join('') + CUT + '</div>';
       });
-      document.getElementById('pages').innerHTML = html + '</section>';
+      document.getElementById('pages').innerHTML = html + (back ? '' : CENTRE) + '</section>';
     })();
   </script>
 </body>
