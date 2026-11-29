@@ -16,7 +16,7 @@
   const cardA = document.getElementById('card-a');
   const cardB = document.getElementById('card-b');
   if (!S || !cardA || !cardB) return;
-  const { describe, nameFor, pref, makePair, renderCard, canSpeak, speak, SPEAKER, src } = S;
+  const { describe, nameFor, pref, makePair, renderCard, canSpeak, speak, SPEAKER, src, cut } = S;
 
   const ROUNDS = 10, CLOCK_MS = 60000, HINT_AFTER = 5000, STAY_MS = 6500, FLASH_MS = 650, MISS_MS = 900;
   const LEVELS = { 8: 'Classic', 6: 'Easy' };
@@ -42,6 +42,198 @@
   let found = 0, total = 0, shared = null, started = 0, endAt = 0, tick = null, locked = true, playing = false;
   let nextTimer = null, nextDue = 0, hintTimer = null, hintSide = 0, recent = [], paused = 0, collected = [];
   let misses = 0, missing = false;   // a wrong tap deals new cards; in Kolam journey the round's clock keeps running
+
+  /* ---- Full-screen play on phones and small tablets ----
+     Start makes the table fill the screen (the header hides) with a floating bar
+     at the bottom: pause, hints, leave. Sheets slide up from the bottom:
+       learn   Kolam journey, after each match: the symbol, "More" (or drag up)
+               for the rest, which holds the countdown; "Next cards" (or swipe
+               down) moves on.
+       panel   the pause menu, and the finish sheet (full height).
+     Beat the clock flashes a "+1" ribbon instead of the box under the cards.
+     Once a match is shown, tapping any symbol shows its name.
+     Wider screens keep the page layout; nothing here runs there. */
+  const PHONE = window.matchMedia('(max-width: 820px)');
+  const CATS = { divine: 'Gods and goddesses', ritual: 'Rituals and worship', festival: 'Festivals', food: 'Food', play: 'Games and music', nation: 'India' };
+  const RIBBON_MS = 1100, NAME_MS = 1800;
+  const learnEl = $('fs-learn'), panelEl = $('fs-panel'), scrimEl = $('fs-scrim'), ribbonEl = $('fs-ribbon'), nameEl = $('fs-name');
+  const fsPause = $('fs-pause'), fsHint = $('fs-hint'), fsLeave = $('fs-leave');
+  let full = false, revealed = false, held = false, panel = '', ribbonTimer = null, nameTimer = null;
+
+  function enterFull() {
+    if (full || !PHONE.matches) return;
+    full = true;
+    gameEl.classList.add('is-full');
+    document.documentElement.classList.add('fs-lock');
+  }
+  function exitFull() {
+    if (!full) return;
+    full = false;
+    closeLearn(); closePanel();
+    gameEl.classList.remove('is-full');
+    document.documentElement.classList.remove('fs-lock');
+    gameEl.scrollIntoView({ block: 'start' });
+  }
+  function leave() { reset(); exitFull(); startBtn.focus({ preventScroll: true }); }
+
+  function ribbon(html, cls = '') {
+    if (!full) return;
+    clearTimeout(ribbonTimer);
+    ribbonEl.className = 'fs-ribbon';
+    ribbonEl.innerHTML = html;
+    void ribbonEl.offsetWidth;
+    ribbonEl.className = 'fs-ribbon is-on ' + cls;
+    ribbonTimer = setTimeout(() => { ribbonEl.className = 'fs-ribbon'; }, RIBBON_MS);
+  }
+
+  // after a reveal: tap a symbol to see what it is (never mid-round, so it can't be a hint)
+  function showName(btn) {
+    const s = S.SYMBOLS.find(x => x.id === btn.dataset.id);
+    if (!s) return;
+    const n = nameFor(s), g = gameEl.getBoundingClientRect(), r = btn.getBoundingClientRect();
+    nameEl.innerHTML = `${s.name} <span lang="${pref.lang}">${n.dev}</span>`;
+    nameEl.classList.remove('is-on'); void nameEl.offsetWidth;
+    const half = nameEl.offsetWidth / 2 + 8;   // keep it on screen
+    nameEl.style.left = Math.min(Math.max(r.left + r.width / 2 - g.left, half), g.width - half) + 'px';
+    nameEl.style.top = Math.max(r.top - g.top, 40) + 'px';
+    nameEl.classList.add('is-on');
+    board.querySelectorAll('.is-named').forEach(b => b.classList.remove('is-named'));
+    btn.classList.add('is-named');
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => { nameEl.classList.remove('is-on'); btn.classList.remove('is-named'); }, NAME_MS);
+  }
+
+  const namesLine = s => s.names.map(x => `<span class="fs-lang">${x.lang === 'both' ? 'Marathi and Hindi' : x.lang === 'mr' ? 'Marathi' : 'Hindi'}</span> <span lang="${x.lang === 'hi' ? 'hi' : 'mr'}">${x.dev}</span> <span class="tr">${x.tr}</span>`).join('<br>');
+  const sayBtn = s => { const n = nameFor(s); return canSpeak ? `<button type="button" class="name-say" data-dev="${n.dev}" data-tr="${n.tr}" aria-label="Hear ${n.tr}">${SPEAKER}</button>` : ''; };
+
+  /* the learn sheet (Kolam journey) */
+  function openLearn(s, ms) {
+    const n = nameFor(s);
+    held = false;
+    learnEl.classList.remove('is-more');
+    learnEl.style.setProperty('--stay', STAY_MS + 'ms');
+    learnEl.innerHTML = `<div class="fs-grab" aria-hidden="true"></div>
+      <div class="fs-learn-top"><img src="${cut(s)}" alt="">
+        <div><p class="fs-kicker">Match ${found} of ${ROUNDS} · ${fmt(ms)}</p>
+        <h3>${s.name} <span class="dev" lang="${pref.lang}">${n.dev}</span> ${sayBtn(s)}</h3>
+        <p class="tr">${n.tr}</p></div></div>
+      <p class="meaning">${s.text}</p>
+      <div class="fs-more-body"><p class="fs-names">${namesLine(s)}</p><p class="fs-cat">${CATS[s.cat] || ''}</p></div>
+      <div class="fs-learn-actions"><button type="button" class="fs-more-btn" aria-expanded="false">More</button>
+        <button type="button" class="game-next fs-next">${found < ROUNDS ? 'Next cards' : 'See the finished border'} <span aria-hidden="true">→</span></button></div>`;
+    learnEl.inert = false;
+    requestAnimationFrame(() => { learnEl.classList.add('is-open'); fitUnder(); });
+  }
+  function closeLearn() {
+    held = false;
+    learnEl.classList.remove('is-open', 'is-more');
+    learnEl.inert = true;
+    gameEl.style.removeProperty('--under');
+  }
+  // the cards shrink to fit above the sheet
+  const fitUnder = () => { if (learnEl.classList.contains('is-open')) gameEl.style.setProperty('--under', learnEl.offsetHeight + 'px'); };
+  function moreLearn() {
+    if (!learnEl.classList.contains('is-open') || learnEl.classList.contains('is-more')) return;
+    held = true;                                   // reading: the countdown waits
+    clearTimeout(nextTimer);
+    learnEl.classList.add('is-more');
+    learnEl.querySelector('.fs-more-btn')?.setAttribute('aria-expanded', 'true');
+    fitUnder();
+  }
+  function nextNow() { if (paused) return; clearTimeout(nextTimer); closeLearn(); advance(); }
+
+  // drag the sheet: up for more, down to move on
+  let drag = null;
+  learnEl.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    drag = { y: e.clientY, dy: 0 };
+    learnEl.setPointerCapture(e.pointerId);
+    learnEl.classList.add('is-dragging');
+  });
+  learnEl.addEventListener('pointermove', e => {
+    if (!drag) return;
+    drag.dy = e.clientY - drag.y;
+    learnEl.style.setProperty('--drag', (drag.dy > 0 ? drag.dy : drag.dy * 0.35) + 'px');
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const dy = drag.dy;
+    drag = null;
+    learnEl.classList.remove('is-dragging');
+    learnEl.style.removeProperty('--drag');
+    if (dy < -36) moreLearn();
+    else if (dy > 70) nextNow();
+  };
+  learnEl.addEventListener('pointerup', endDrag);
+  learnEl.addEventListener('pointercancel', endDrag);
+  learnEl.addEventListener('click', e => {
+    const say = e.target.closest('.name-say');
+    if (say) return speak(say, say.dataset.dev, say.dataset.tr, pref.lang);
+    if (e.target.closest('.fs-more-btn')) moreLearn();
+    if (e.target.closest('.fs-next')) nextNow();
+  });
+
+  /* the panel: pause menu and finish sheet */
+  function openPanel(kind, html) {
+    panel = kind;
+    panelEl.className = 'fs-panel is-' + kind;
+    panelEl.setAttribute('aria-label', kind === 'pause' ? 'Paused' : 'Your result');
+    panelEl.innerHTML = (kind === 'pause' ? '<div class="fs-grab" aria-hidden="true"></div>' : '') + html;
+    panelEl.inert = false;
+    gameEl.classList.add('has-panel');
+    requestAnimationFrame(() => {
+      panelEl.classList.add('is-open');
+      panelEl.querySelector('.cta')?.focus({ preventScroll: true });
+    });
+  }
+  function closePanel() {
+    if (!panel) return;
+    panel = '';
+    panelEl.classList.remove('is-open');
+    panelEl.inert = true;
+    gameEl.classList.remove('has-panel');
+  }
+  const pauseHtml = () => `<h3>Paused</h3>
+    <button type="button" class="cta fs-resume">Resume <span aria-hidden="true">→</span></button>
+    <label class="fs-row fs-switch"><span><strong>Hints</strong><small>After 5 seconds, wrong symbols fade one by one</small></span>
+      <input type="checkbox" class="fs-hints" ${hintBox.checked ? 'checked' : ''}><i aria-hidden="true"></i></label>
+    <button type="button" class="fs-row fs-restart">Start over</button>
+    <button type="button" class="fs-row fs-quit">Leave game</button>`;
+  panelEl.addEventListener('change', e => {
+    if (e.target.closest('.fs-hints')) { hintBox.checked = e.target.checked; hintBox.dispatchEvent(new Event('change')); }
+  });
+  panelEl.addEventListener('click', e => {
+    const say = e.target.closest('.name-say');
+    if (say) return speak(say, say.dataset.dev, say.dataset.tr, pref.lang);
+    if (e.target.closest('.fs-resume')) resume();
+    if (e.target.closest('.fs-restart, .game-again')) start();
+    if (e.target.closest('.fs-quit')) leave();
+    const chip = e.target.closest('.fs-chip');
+    if (chip) showChip(chip);
+  });
+  scrimEl.addEventListener('click', () => { if (panel === 'pause') resume(); });
+
+  // finish sheet: tap a collected symbol for its details
+  function showChip(chip) {
+    const s = S.SYMBOLS.find(x => x.id === chip.dataset.id), box = panelEl.querySelector('.fs-chip-detail');
+    if (!s || !box) return;
+    panelEl.querySelectorAll('.fs-chip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+    const n = nameFor(s);
+    box.innerHTML = `<img src="${cut(s)}" alt=""><div><h4>${s.name} <span class="dev" lang="${pref.lang}">${n.dev}</span> ${sayBtn(s)}</h4>
+      <p class="meaning">${s.text}</p><p class="fs-names">${namesLine(s)}</p></div>`;
+    box.hidden = false;
+  }
+
+  function syncHint() { fsHint.setAttribute('aria-pressed', String(hintBox.checked)); }
+  hintBox.addEventListener('change', syncHint);
+  fsHint.addEventListener('click', () => {
+    hintBox.checked = !hintBox.checked;
+    hintBox.dispatchEvent(new Event('change'));
+    ribbon(hintBox.checked ? 'Hints on' : 'Hints off', 'is-note');
+  });
+  fsPause.addEventListener('click', () => pause());
+  fsLeave.addEventListener('click', leave);
+  window.addEventListener('resize', fitUnder);
 
   const fmt = ms => { const s = ms / 1000; return s < 60 ? s.toFixed(1) + 's' : Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'); };
   // Easy keeps the original keys (scores from when the game had 6 symbols); Classic has its own
@@ -72,6 +264,7 @@
     clockSecs.textContent = Math.ceil(left / 1000);
     clockRing.style.strokeDashoffset = String(100 - (left / CLOCK_MS) * 100);
     clockBox.classList.toggle('is-low', playing && left <= 10000);
+    gameEl.classList.toggle('is-low', playing && left <= 10000);   // phones: the time in the top bar turns red
   }
   function runClock() {
     clearInterval(tick);
@@ -124,23 +317,31 @@
     paused = performance.now();
     stopTimers();
     setPausedUI(true);
-    resumeBtn.focus({ preventScroll: true });
+    if (full) openPanel('pause', pauseHtml());
+    else resumeBtn.focus({ preventScroll: true });
   }
   function resume() {
     if (!paused) return;
     const gap = performance.now() - paused;
     paused = 0;
     setPausedUI(false);
+    closePanel();
     endAt += gap;
-    if (locked) { nextDue += gap; if (missing) started += gap; scheduleNext(nextDue - performance.now()); }   // between rounds
+    if (locked) {   // between rounds (an open "More" sheet keeps waiting for "Next cards")
+      nextDue += gap; if (missing) started += gap;
+      if (!held) scheduleNext(nextDue - performance.now());
+    }
     else { started += gap; scheduleHints(); }
     if (mode === 'clock' || !locked) runClock();
   }
   function reset() {
+    gameEl.classList.add('is-idle');   // before a game: phones show one stack of cards (tap it to start)
     stopTimers();
     if (paused) { paused = 0; setPausedUI(false); }
-    playing = false; locked = true; found = 0; total = 0; collected = []; misses = 0; missing = false;
+    playing = false; locked = true; found = 0; total = 0; collected = []; misses = 0; missing = false; revealed = false;
     document.body.classList.remove('is-playing');
+    closeLearn(); closePanel();
+    gameEl.classList.remove('is-low');
     timerEl.textContent = mode === 'journey' ? fmt(0) : fmt(CLOCK_MS);
     setRing(CLOCK_MS);
     pileEl.innerHTML = '';
@@ -176,7 +377,8 @@
   }
 
   function guess(btn) {
-    if (locked || paused) return;
+    if (paused) return;
+    if (locked) { if (full && revealed) showName(btn); return; }
     if (btn.dataset.id !== shared.id) {
       // a wrong tap costs these cards: shake, then new ones (so tapping everything doesn't pay)
       locked = true; missing = true; misses += 1;
@@ -185,10 +387,11 @@
       board.querySelectorAll('.sym-btn').forEach(el => { if (el !== btn) el.classList.add('is-dim'); });
       const note = '<span class="miss-note">Not that one. New cards!</span>';
       if (mode === 'journey') msgEl.innerHTML = `<p>${note}</p>`; else clockLast.innerHTML = note;
+      ribbon('Not that one. New cards!', 'is-miss');
       scheduleNext(MISS_MS);
       return;
     }
-    locked = true;
+    locked = true; revealed = true;
     clearTimeout(hintTimer);
     const ms = elapsed();
     total += ms;
@@ -201,6 +404,7 @@
       clearInterval(tick);
       timerEl.textContent = fmt(ms);
       msgEl.innerHTML = learnCard(shared, ms);
+      if (full) openLearn(shared, ms);
       if (border) border.setProgress(found);
       scheduleNext(STAY_MS);
     } else {
@@ -208,6 +412,7 @@
       const n = nameFor(shared);
       pileEl.insertAdjacentHTML('afterbegin', `<li title="${shared.name}"><img src="${src(shared)}" alt="${shared.name}"></li>`);
       clockLast.innerHTML = `<span class="plus-one">+1 &nbsp;<strong>${shared.name}</strong> <span lang="${pref.lang}">${n.dev}</span></span>`;
+      ribbon(`<b>+1</b> ${shared.name} <span lang="${pref.lang}">${n.dev}</span>`, 'is-plus');
       scheduleNext(FLASH_MS);
     }
   }
@@ -215,6 +420,9 @@
   function deal() {
     clearTimeout(nextTimer);
     clearTimeout(hintTimer);
+    closeLearn();
+    revealed = false;
+    nameEl.classList.remove('is-on');
     let p, tries = 0;
     do { p = makePair(perCard); } while (recent.includes(p.shared.id) && ++tries < 20);   // avoid repeating a recent match
     recent = [p.shared.id, ...recent].slice(0, 12);
@@ -238,19 +446,21 @@
   function finish() {
     stopTimers();
     locked = true; playing = false;
+    gameEl.classList.remove('is-idle');
     document.body.classList.remove('is-playing');
     setTools(false);
     board.querySelectorAll('.sym-btn').forEach(el => el.classList.add('is-dim'));
     const page = location.href.split('#')[0];
-    let html, isBest, shareText;
+    let html, isBest, shareText, head, line;
     if (mode === 'journey') {
       const best = getBest('journey');
       isBest = !best || total < best;
       if (isBest) setBest('journey', total);
       if (border) border.wave();
       shareText = `I found ${ROUNDS} matches in ${fmt(total)} on Shodh! It’s a quick spot-the-match game: two cards, one Indian symbol in common, find it fast. Can you beat my time? `;
-      html = `<h3>The kolam border is complete!</h3>
-        <p class="meaning">${ROUNDS} matches in ${fmt(total)}, about ${fmt(total / ROUNDS)} each, on ${LEVELS[perCard]}${misses ? `, with ${misses} wrong tap${misses === 1 ? '' : 's'}` : ''}.${isBest ? ' That’s your best yet.' : ''}</p>`;
+      head = 'The kolam border is complete!';
+      line = `${ROUNDS} matches in ${fmt(total)}, about ${fmt(total / ROUNDS)} each, on ${LEVELS[perCard]}${misses ? `, with ${misses} wrong tap${misses === 1 ? '' : 's'}` : ''}.${isBest ? ' That’s your best yet.' : ''}`;
+      html = `<h3>${head}</h3><p class="meaning">${line}</p>`;
     } else {
       timerEl.textContent = fmt(0);
       setRing(0);
@@ -259,8 +469,9 @@
       if (isBest) setBest('clock', found);
       shareText = `I spotted ${found} match${found === 1 ? '' : 'es'} in one minute on Shodh! It’s a quick spot-the-match game: two cards, one Indian symbol in common, find it fast. Can you beat me? `;
       const chips = collected.map(s => { const n = nameFor(s); return `<li><img src="${src(s)}" alt=""><span>${s.name}</span><span class="dev" lang="${pref.lang}">${n.dev}</span></li>`; }).join('');
-      html = `<h3>Time’s up! ${found} card${found === 1 ? '' : 's'}</h3>
-        <p class="meaning">${found ? `About ${fmt(CLOCK_MS / found)} a card, on ${LEVELS[perCard]}.` : 'Give it another go!'}${isBest ? ' That’s your best yet.' : ''}</p>
+      head = `Time’s up! ${found} card${found === 1 ? '' : 's'}`;
+      line = `${found ? `About ${fmt(CLOCK_MS / found)} a card, on ${LEVELS[perCard]}.` : 'Give it another go!'}${isBest ? ' That’s your best yet.' : ''}`;
+      html = `<h3>${head}</h3><p class="meaning">${line}</p>
         ${chips ? `<ul class="pile-recap" aria-label="The symbols you collected">${chips}</ul>` : ''}`;
     }
     showBest();
@@ -276,7 +487,22 @@
     gameEl.classList.add('is-over');
     showStart(false);
     startBtn.innerHTML = startLabel();
-    prepareShare(shareText, shareUrl);
+    if (full) {
+      // phones: a full-height sheet with the result, the best, and every symbol you found
+      closeLearn();
+      const best = bestText(mode).replace('Your best: ', '');
+      const chips = collected.map(s => `<li><button type="button" class="fs-chip" data-id="${s.id}" aria-pressed="false"><img src="${cut(s)}" alt="">${s.name}</button></li>`).join('');
+      openPanel('finish', `<p class="fs-kicker">${mode === 'journey' ? 'Kolam journey' : 'Beat the clock'} · ${LEVELS[perCard]}</p>
+        <h3>${head}</h3><p class="meaning">${line}</p>
+        ${best ? `<p class="fs-best"><span>${isBest ? 'New best' : 'Your best'}</span> ${best}</p>` : ''}
+        ${chips ? `<p class="fs-chips-label">The symbols you collected <small>Tap one to see what it is</small></p><ul class="fs-chips">${chips}</ul><div class="fs-chip-detail" hidden></div>` : ''}
+        ${(window.SHODH_FLAGS || {}).waitlist ? '<a class="link-arrow fs-deck" href="index.html#waitlist">Get the real deck <span aria-hidden="true">→</span></a>' : ''}
+        <div class="fs-actions"><button type="button" class="cta game-again">Play again <span aria-hidden="true">→</span></button>
+          <a class="fs-row share-wa" href="${wa}" target="_blank" rel="noopener">Share</a>
+          <a class="fs-row share-pic" hidden>Save picture</a>
+          <button type="button" class="fs-row fs-quit">Leave</button></div>`);
+      prepareShare(shareText, shareUrl, panelEl);
+    } else prepareShare(shareText, shareUrl, msgEl.querySelector('.learn.is-finish'));
   }
 
   /* ---- Sharing with a picture ----
@@ -325,12 +551,11 @@
     return new Promise((ok, no) => { try { c.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'); } catch (e) { no(e); } });
   }
 
-  async function prepareShare(text, url) {
-    const card = msgEl.querySelector('.learn.is-finish');
+  async function prepareShare(text, url, card) {
     if (!card) return;
     let blob;
     try { blob = await shareCard(); } catch (e) { return; }   // e.g. a page opened from a file: keep the text link
-    if (!card.isConnected) return;
+    if (!card.isConnected || !card.querySelector('.share-wa')) return;
     const file = new File([blob], 'shodh-score.png', { type: 'image/png' });
     const waLink = card.querySelector('.share-wa'), picLink = card.querySelector('.share-pic');
     // phones: their share menu has WhatsApp in it. Computers often don't, so there
@@ -352,15 +577,17 @@
   function start() {
     reset();
     playing = true;
+    gameEl.classList.remove('is-idle');
     document.body.classList.add('is-playing');
     setTools(true);
     showStart(false);
     found = 0; total = 0; collected = []; misses = 0; missing = false;
     setCount();
+    enterFull();   // phones and small tablets: the table fills the screen
     if (mode === 'clock') { endAt = performance.now() + CLOCK_MS; runClock(); }
     deal();
-    // phones: bring the whole board into view
-    if (window.matchMedia('(max-width: 960px)').matches) gameEl.scrollIntoView({ block: 'start', behavior: S.reducedMotion ? 'auto' : 'smooth' });
+    // in between (narrow windows that aren't full screen): bring the whole board into view
+    if (!full && window.matchMedia('(max-width: 960px)').matches) gameEl.scrollIntoView({ block: 'start', behavior: S.reducedMotion ? 'auto' : 'smooth' });
     cardA.querySelector('.sym-btn')?.focus({ preventScroll: true });
   }
 
@@ -371,15 +598,20 @@
     if (e.target.closest('.game-again')) start();
   });
   startBtn.addEventListener('click', start);
+  // phones: the stack of cards on the table starts the game too
+  board.addEventListener('click', () => { if (gameEl.classList.contains('is-idle') && PHONE.matches) start(); });
 
   /* ---- Modes ---- */
+  const placeStart = () => (mode === 'clock' && !PHONE.matches ? clockBox : $('game-foot')).appendChild(startRow);
+  PHONE.addEventListener('change', placeStart);
   function setMode(m, { fromHash = false } = {}) {
     if (!['journey', 'clock'].includes(m)) m = 'journey';
     mode = m;
     modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     gameEl.classList.toggle('is-clock', m === 'clock');
     // Beat the clock: the Start button sits inside the clock box, so the box doesn't move when you start
-    (m === 'clock' ? clockBox : $('game-foot')).appendChild(startRow);
+    // (on phones the clock box stays hidden until you start, so Start sits under the stack)
+    placeStart();
     if (T) T.apply(m);
     scoreLabel.textContent = m === 'journey' ? 'Match' : 'Cards';
     scoreOf.hidden = m !== 'journey';
@@ -404,5 +636,5 @@
 
   setLevel(perCard, { save: false });
   setMode(location.hash.slice(1), { fromHash: true });
-  window.__shodhGame = { get mode() { return mode; }, get shared() { return shared; }, get found() { return found; }, get paused() { return !!paused; }, get perCard() { return perCard; }, get border() { return border; }, shareCard, setLevel, deal, finish, pause, resume, reset, setMode, start };
+  window.__shodhGame = { get mode() { return mode; }, get shared() { return shared; }, get found() { return found; }, get paused() { return !!paused; }, get perCard() { return perCard; }, get full() { return full; }, get border() { return border; }, shareCard, setLevel, deal, finish, pause, resume, reset, setMode, start, leave };
 })();

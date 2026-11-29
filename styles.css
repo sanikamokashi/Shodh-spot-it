@@ -283,7 +283,7 @@ button { font: inherit; }
   background: none;
   border-radius: 50%;
 }
-.sym img, .sym-btn img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; mix-blend-mode: multiply; }   /* the art has white backgrounds */
+.sym img, .sym-btn img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }   /* cut-out art (images/symbols-cut): transparent backgrounds */
 .sym.is-match, .sym-btn.is-match {
   /* a warm glow behind the matching symbol, so the match is easy to see */
   background: radial-gradient(circle, color-mix(in srgb, var(--gold-light) 100%, transparent) 0%, color-mix(in srgb, var(--gold) 45%, transparent) 48%, transparent 72%);
@@ -1240,3 +1240,218 @@ button.mode[aria-pressed="true"] .mode-name { color: var(--accent); }
 .small-deck + .print-links { margin-top: 10px; }
 .back-links { margin: 12px 0 0; font-size: 14.5px; color: var(--ink-soft); }
 .back-links a { color: var(--accent); font-weight: 600; }
+
+/* ================= Full-screen play on phones and small tablets (game.js → enterFull) =================
+   Start makes the table fill the screen; the header hides. Everything here hangs off .is-full,
+   which only phones and small tablets (up to 820px wide) ever get, so wider screens are unchanged. */
+.fs-ribbon, .fs-name, .fs-bar, .fs-learn, .fs-scrim, .fs-panel { display: none; }
+html.fs-lock, html.fs-lock body { overflow: hidden; overscroll-behavior: none; }
+html.fs-lock .site-header { visibility: hidden; }
+
+.game.is-table.is-full {
+  --b: 18px;
+  --top: calc(env(safe-area-inset-top, 0px) + var(--b) + 56px);          /* the score bar */
+  --under: calc(env(safe-area-inset-bottom, 0px) + 84px);                 /* the floating bar; the learn sheet's height while it's up */
+  --card: min(74vw, calc((100dvh - var(--top) - var(--under) - 12px) / 1.88));
+  position: fixed; inset: 0; z-index: 200;
+  height: 100vh; height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: 0; border-radius: 0; overflow: hidden;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.game.is-full .table-frame { inset: calc(env(safe-area-inset-top, 0px) + 6px) 6px calc(env(safe-area-inset-bottom, 0px) + 6px); }
+.game.is-full .game-bar { flex: none; height: var(--top); justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + var(--b) + 14px) 24px 0; }
+.game.is-full .game-tools, .game.is-full .game-foot, .game.is-full .game-paused { display: none; }
+.game.is-full .game-score { gap: 26px; }
+.game.is-full .game-score strong { transition: color .3s ease; }
+.game.is-full.is-low #timer { color: #ffa27c; }
+
+/* the cards: about three quarters of the screen wide, one above the other, offset */
+.game.is-full .game-board {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+  width: min(calc(var(--card) * 1.3), calc(100% - 2 * var(--b) - 12px)); margin: 0 auto; padding-bottom: var(--under);
+  transition: padding-bottom .35s cubic-bezier(.2, .8, .2, 1);
+}
+.game.is-full .game-card { width: var(--card); flex: none; transition: width .35s cubic-bezier(.2, .8, .2, 1), filter .35s ease; }
+.game.is-full #card-a { align-self: flex-start; }
+.game.is-full #card-b { align-self: flex-end; margin-top: calc(var(--card) * -.12); }
+
+/* the floating bar: pause, hints, leave */
+.game.is-full .fs-bar {
+  display: flex; gap: 4px; position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); z-index: 3;
+  transform: translateX(-50%); padding: 5px; border-radius: 999px;
+  background: color-mix(in srgb, var(--shade) 60%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--t-btn-line) 28%, transparent);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5);
+}
+.fs-btn { display: grid; place-items: center; width: 56px; height: 46px; border: 0; border-radius: 999px; background: transparent; color: var(--t-btn); cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.fs-btn svg { width: 21px; height: 21px; fill: currentColor; }
+.fs-btn:active { background: color-mix(in srgb, var(--t-btn) 14%, transparent); }
+.fs-btn:focus-visible { outline: 2px solid var(--t-on); outline-offset: -2px; }
+#fs-hint .flame { opacity: .45; transition: opacity .2s ease; }
+#fs-hint[aria-pressed="true"] { background: linear-gradient(180deg, color-mix(in srgb, var(--t-on) 70%, #fff), var(--t-on)); color: var(--t-on-text); }
+#fs-hint[aria-pressed="true"] .flame { opacity: 1; }
+
+/* a slim ribbon under the score: "+1 Jalebi जिलेबी", "Not that one", "Hints on" */
+.game.is-full .fs-ribbon {
+  display: block; position: absolute; left: 50%; top: calc(var(--top) - 4px); z-index: 4;
+  margin: 0; padding: 5px 16px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--x-bg) 60%, #fff), var(--x-bg)); color: var(--x-text);
+  font: 600 15px/1.4 var(--body); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5);
+  opacity: 0; transform: translate(-50%, -10px) scale(.96); pointer-events: none;
+  transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+.game.is-full .fs-ribbon.is-on { opacity: 1; transform: translate(-50%, 0); }
+.fs-ribbon b { margin-right: 4px; font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--x-number); }
+.fs-ribbon.is-miss { background: #fbe6da; color: #8a3324; }
+
+/* after a reveal: a symbol's name, over the symbol you tapped */
+.game.is-full .fs-name {
+  display: block; position: absolute; z-index: 4; margin: 0; padding: 4px 11px; border-radius: 6px; white-space: nowrap;
+  background: color-mix(in srgb, var(--shade) 92%, #000); color: var(--t-text); font: 600 14.5px/1.4 var(--body);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .6);
+  opacity: 0; transform: translate(-50%, calc(-100% - 2px)); pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+}
+.game.is-full .sym-btn.is-dim.is-named { opacity: 1; }
+.game.is-full .fs-name.is-on { opacity: 1; transform: translate(-50%, calc(-100% - 8px)); }
+
+/* sheets: the learn sheet (Kolam journey) and the panel (pause, finish) */
+.game.is-full .fs-learn, .game.is-full .fs-panel {
+  display: block; position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 8px 20px calc(env(safe-area-inset-bottom, 0px) + 18px); border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--x-bg) 55%, #fff), var(--x-bg)); color: var(--x-text);
+  box-shadow: 0 -14px 34px -14px rgba(0, 0, 0, .5);
+  transform: translateY(110%); transition: transform .38s cubic-bezier(.2, .8, .2, 1);
+}
+.game.box-dark.is-full .fs-learn, .game.box-dark.is-full .fs-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--x-bg) 88%, #fff), var(--x-bg)); }
+.game.is-full .fs-learn { z-index: 5; touch-action: none; }
+.game.is-full .fs-learn.is-open { transform: translateY(var(--drag, 0px)); }
+.game.is-full .fs-learn.is-dragging { transition: none; }
+.fs-grab { width: 40px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: color-mix(in srgb, var(--x-text) 22%, transparent); }
+.fs-learn-top { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; }
+.fs-learn-top img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.fs-learn.is-more .fs-learn-top { grid-template-columns: 92px minmax(0, 1fr); }
+.fs-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--x-number); }
+.fs-learn h3, .fs-chip-detail h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 2px 0 0; font-size: 21px; line-height: 1.25; color: var(--x-text); }
+.fs-learn h3 .dev, .fs-chip-detail .dev { font-weight: 500; }
+.fs-learn .name-say, .fs-panel .name-say { width: 34px; height: 34px; }
+.fs-learn .tr, .fs-names .tr { margin: 0; font-size: 14px; color: color-mix(in srgb, var(--x-text) 70%, transparent); }
+.fs-learn .meaning { margin: 12px 0 0; font-size: 15.5px; line-height: 1.5; color: color-mix(in srgb, var(--x-text) 88%, transparent);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fs-learn.is-more .meaning { display: block; }
+.fs-more-body { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--x-pile) 40%, transparent); font-size: 15.5px; }
+.fs-learn.is-more .fs-more-body { display: block; }
+.fs-names { margin: 0; line-height: 1.75; }
+.fs-lang { margin-right: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--x-number); }
+.fs-cat { margin: 4px 0 0; font-size: 13.5px; color: color-mix(in srgb, var(--x-text) 70%, transparent); }
+.fs-learn-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.fs-more-btn { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--x-number); font: 600 15.5px/1 var(--body); cursor: pointer; }
+.fs-more-btn::after { content: " ↑"; }
+.fs-learn.is-more .fs-more-btn { visibility: hidden; }
+/* "Next cards": its bar fills until the next cards are dealt (stops while "More" is open) */
+.fs-next { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px;
+  border: 0; border-radius: 999px; cursor: pointer; font: 600 15.5px/1 var(--body);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--x-number) 82%, #fff), var(--x-number)); color: var(--x-bg); }
+.fs-next::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: color-mix(in srgb, var(--x-bg) 70%, transparent);
+  transform: scaleX(0); transform-origin: left; animation: next-fill var(--stay, 6.5s) linear forwards; }
+.fs-learn.is-more .fs-next::after, .game.is-paused .fs-next::after { animation-play-state: paused; }
+.fs-learn.is-more .fs-next::after { opacity: 0; transition: opacity .3s ease; }
+
+.game.is-full .fs-scrim { display: block; position: absolute; inset: 0; z-index: 6; background: rgba(6, 22, 24, .5); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.game.is-full.has-panel .fs-scrim { opacity: 1; pointer-events: auto; }
+.game.is-full .fs-panel { z-index: 7; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; text-align: center; }
+.game.is-full .fs-panel.is-open { transform: none; }
+.fs-panel h3 { margin: 6px 0 14px; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.15; color: var(--x-text); }
+.fs-panel .cta { width: 100%; justify-content: center; min-height: 54px; border-radius: 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--x-number) 82%, #fff), var(--x-number)); color: var(--x-bg); }
+.fs-row { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin-top: 10px; padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--x-pile) 60%, transparent); border-radius: 6px; background: color-mix(in srgb, #fff 35%, transparent);
+  color: var(--x-number); font: 600 16px/1.2 var(--body); text-decoration: none; cursor: pointer; }
+.fs-row[hidden] { display: none; }
+.fs-switch { justify-content: space-between; gap: 14px; padding: 10px 16px; text-align: left; color: var(--x-text); }
+.fs-switch strong { display: block; font-weight: 600; }
+.fs-switch small { display: block; font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--x-text) 70%, transparent); }
+.fs-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fs-switch i { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--x-text) 22%, transparent); transition: background-color .2s ease; }
+.fs-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s ease; }
+.fs-switch input:checked + i { background: var(--x-number); }
+.fs-switch input:checked + i::after { transform: translateX(18px); }
+.fs-switch:has(input:focus-visible) { outline: 2px solid var(--x-number); outline-offset: 2px; }
+.fs-panel .meaning { margin: 0; font-size: 16px; line-height: 1.5; color: color-mix(in srgb, var(--x-text) 85%, transparent); }
+
+/* the finish sheet: full height */
+.game.is-full .fs-panel.is-finish { top: 0; display: flex; flex-direction: column; border-radius: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 34px); }
+.fs-best { display: inline-flex; align-self: center; align-items: baseline; gap: 8px; margin: 14px 0 0; padding: 6px 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--x-pile) 22%, transparent); font-weight: 600; color: var(--x-text); }
+.fs-best span { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--x-number); }
+.fs-chips-label { margin: 22px 0 0; font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--x-number); }
+.fs-chips-label small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--x-text) 65%, transparent); }
+.fs-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.fs-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 4px 14px 4px 5px; border: 1px solid color-mix(in srgb, var(--x-pile) 60%, transparent);
+  border-radius: 999px; background: color-mix(in srgb, #fff 45%, transparent); color: var(--x-text); font: 500 14.5px/1.2 var(--body); cursor: pointer; }
+.fs-chip img { width: 32px; height: 32px; object-fit: contain; }
+.fs-chip[aria-pressed="true"] { border-color: var(--x-number); box-shadow: inset 0 0 0 1px var(--x-number); background: #fff; }
+.fs-chip-detail { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; padding: 14px; border-radius: 10px; text-align: left; background: color-mix(in srgb, #fff 55%, transparent); }
+.fs-chip-detail[hidden] { display: none; }
+.fs-chip-detail img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.fs-chip-detail h4 { font-size: 19px; }
+.fs-chip-detail .meaning { margin: 6px 0 8px; font-size: 15px; }
+.fs-chip-detail .fs-names { font-size: 14.5px; line-height: 1.6; }
+.fs-actions { position: sticky; bottom: calc(-1 * (env(safe-area-inset-bottom, 0px) + 18px)); display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px;
+  margin: auto -20px calc(-1 * (env(safe-area-inset-bottom, 0px) + 18px)); padding: 18px 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  background: linear-gradient(180deg, transparent, var(--x-bg) 18px); }
+.fs-actions .cta { grid-column: 1 / -1; }
+.fs-actions .fs-row { margin-top: 0; min-height: 48px; padding: 0 8px; font-size: 15.5px; white-space: nowrap; }
+.fs-deck { align-self: center; margin-top: 18px; color: var(--x-number); }
+
+/* short screens (small iPhones): a more compact sheet, so the cards above stay a good size */
+@media (max-height: 620px) {
+  .game.is-full .fs-learn { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  .fs-grab { margin-bottom: 8px; }
+  .fs-learn-top { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; }
+  .fs-learn h3 { font-size: 19px; }
+  .fs-learn .tr { display: none; }
+  .fs-learn .meaning { margin-top: 8px; font-size: 15px; }
+  .fs-learn-actions { margin-top: 8px; }
+}
+
+/* turned sideways: the cards sit side by side */
+@media (orientation: landscape) {
+  .game.is-table.is-full { --card: min(40vw, calc(100dvh - var(--top) - var(--under) - 8px)); }
+  .game.is-full .game-board { flex-direction: row; align-items: center; gap: 5vw; width: auto; }
+  .game.is-full #card-a, .game.is-full #card-b { align-self: center; margin-top: 0; }
+}
+/* tablets and phones turned sideways: the sheets keep a phone's width, centred */
+@media (orientation: landscape), (min-width: 600px) {
+  .game.is-full .fs-learn, .game.is-full .fs-panel:not(.is-finish) { left: 50%; right: auto; width: min(560px, 100%); translate: -50% 0; }
+  .game.is-full .fs-panel.is-finish { padding-left: max(20px, calc(50% - 280px)); padding-right: max(20px, calc(50% - 280px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game.is-full .fs-learn, .game.is-full .fs-panel, .game.is-full .game-card, .game.is-full .game-board, .fs-ribbon, .fs-name { transition: none; }
+  .fs-next::after { animation: none; }
+}
+
+/* ================= Phones, before a game: one stack of cards, Start right under it =================
+   (.is-idle from game.js → reset; tapping the stack starts the game) */
+@media (max-width: 820px) {
+  .game.is-idle .game-bar, .game.is-idle .clock-box { display: none; }
+  .game.is-idle .game-board {
+    display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+    width: min(62vw, 300px); margin: 6px auto 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .game.is-idle .game-board::before {   /* the card at the bottom of the stack */
+    content: ""; grid-area: 1 / 1; width: 100%; aspect-ratio: 1; border-radius: 50%;
+    border: 3px solid var(--t-card-edge); background: var(--t-back);
+    transform: translate(-6%, 7%) rotate(-9deg);
+    box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--shade) 80%, transparent);
+  }
+  .game.is-idle .game-card { grid-area: 1 / 1; width: 100%; margin: 0; justify-self: stretch; transition: transform .25s ease, filter .35s ease; }
+  .game.is-idle #card-b { transform: translate(5%, 4%) rotate(7deg); }
+  .game.is-idle #card-b .card-back-mark { opacity: 0; }   /* only the top card shows the wordmark */
+  .game.is-idle #card-a { z-index: 1; transform: rotate(-2deg); }
+  .game.is-idle .game-board:hover #card-a { transform: translateY(-4px) rotate(-2deg); }
+  .game.is-idle .game-board:active #card-a { transform: scale(.97) rotate(-2deg); }
+  .game.is-idle .game-foot { min-height: 0; margin-top: 30px; }
+}
+@media (max-width: 820px) and (prefers-reduced-motion: reduce) { .game.is-idle .game-card { transition: none; } }

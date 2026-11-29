@@ -62,7 +62,9 @@ Later:
 
 Next up:
 
-- Mobile game, full-screen play (option C): table fills the screen after Start, header hides, floating ⏸ / hint / ✕ bar. Kolam journey: bottom sheet with the symbol after each match (drag up or "More" for the full description, countdown pauses). Beat the clock: "+1 Jalebi जिलेबी" ribbon, symbol chips on the finish sheet. Tap a symbol after a reveal to see its name. Pause sheet: Resume, Hints, Start over, Leave. Phones only; build on a new branch, test incl. iPhone SE, screenshots before merging.
+- [x] Mobile game, full-screen play (option C), on branch mobile-improvements (29 Nov), not merged yet: table fills the screen after Start, header hides, floating ⏸ / hint / ✕ bar. Kolam journey: bottom sheet with the symbol after each match (drag up or "More" for the full description, countdown pauses; swipe down or "Next cards" to move on). Beat the clock: "+1 Jalebi जिलेबी" ribbon, time and count in the top bar. Tap a symbol after a reveal to see its name. Pause sheet: Resume, Hints, Start over, Leave. Full-height finish sheet with chips (tap for details), Play again, Share, Leave. Screens up to 820px wide only. Screenshots in review/mobile-play/.
+- [x] Hero and game cards use the transparent art (images/symbols-cut), so white corners no longer cover neighbours.
+- Check on a real phone before merging: the drag gestures, iPhone notch/home-bar spacing, and the share menu.
 - Hi-res printing: switch the printables to the 720px originals in source-art/symbols-originals.zip (match files to ids by image similarity), make transparent copies, rebuild the PDFs.
 - Decide later: how people get the printables now (easter egg, after playing online, or a "print-on-my-own" option in the waitlist).
 

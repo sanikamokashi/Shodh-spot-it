@@ -22,6 +22,9 @@
 
   const SYMBOLS = window.SHODH_SYMBOLS;   // symbols.js
   const src = s => `images/symbols/${s.id}.png`;
+  // on the round cards: the cut-out art with a transparent background, so a symbol's
+  // white corners never cover its neighbours
+  const cut = s => `images/symbols-cut/${s.id}.png`;
   const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7"/><path class="wave wave-2" d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -216,7 +219,7 @@
       const flip = Math.random() < 0.12 ? 180 : 0;                 // now and then upside down, like the printed cards
       el.style.setProperty('--r', (flip + Math.random() * 70 - 35).toFixed(0) + 'deg');
       el.style.setProperty('--s', (0.74 + Math.random() * 0.34).toFixed(2));
-      el.innerHTML = `<img src="${src(s)}" alt="">`;
+      el.innerHTML = `<img src="${cut(s)}" alt="">`;
       card.appendChild(el);
     });
   }
@@ -371,7 +374,7 @@
   }
 
   // For game.js (play.html)
-  window.Shodh = { SYMBOLS, src, SPEAKER, canSpeak, speak, pref, nameFor, describe, makePair, renderCard, shuffle, reducedMotion, PER_CARD };
+  window.Shodh = { SYMBOLS, src, cut, SPEAKER, canSpeak, speak, pref, nameFor, describe, makePair, renderCard, shuffle, reducedMotion, PER_CARD };
 
   /* ---------- Share ---------- */
   const shareMsg = flags.waitlist
