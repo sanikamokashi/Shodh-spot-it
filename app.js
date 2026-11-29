@@ -7,16 +7,16 @@
   /* ---------- Waitlist sign-ups → Google Form ----------
      Make a Google Form with three questions: Email, Country, and "What would
      you use it for?" as checkboxes whose options match the site's word for word
-     (For our family game nights / As gifts for friends or family / Custom event batch (birthdays, Diwali, Munja)),
+     (For our family game nights / As gifts for friends or family / Custom sets as gifts for events (Diwali, Birthday, Thread Ceremony)),
      link it to a Sheet, then fill these in: `action` is the form's address with
      /viewform at the end changed to /formResponse, and each entry is the number
      after "entry." for that question (open the form's "Get pre-filled link" to
      see them). Until `action` is set, the form thanks people but saves nothing. */
   const WAITLIST_FORM = {
-    action: '',            // https://docs.google.com/forms/d/e/…/formResponse
-    email: '',             // entry number for Email, e.g. '1234567890'
-    country: '',           // entry number for Country
-    uses: '',              // entry number for What would you use it for?
+    action: 'https://docs.google.com/forms/d/e/1FAIpQLSdZ14Zpp482rNAJw6GolVFKCTgOe-7yPE8MX-nd7gU3TzlizQ/formResponse',   // Shodh Website Interest Form
+    email: '2087641843',   // Email
+    country: '1273386935', // Country
+    uses: '250141671',     // What would you use it for?
   };
   const flags = window.SHODH_FLAGS || {};
 

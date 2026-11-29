@@ -43,7 +43,7 @@ Polish list (24 Nov), done, check in your browser:
 Waitlist version (branch ship-to-you, behind the waitlist flag in flags.js; preview with ?waitlist=on):
 
 - [x] Menu: Symbols, Play, Join the waitlist. Home: hero points to the waitlist; ५ Join the waitlist (deck facts, form, sharing); ६ From our family to yours (favourite symbols). Say hello on the Play page. Printables not linked.
-- Connect the waitlist form: make the Google Form (Email, Country, and a checkbox question "What would you use it for?" with the same three options as the site, word for word: "For our family game nights", "As gifts for friends or family", "Custom event batch (birthdays, Diwali, Munja)"; Country options: United States, India, Other), then fill in WAITLIST_FORM at the top of app.js.
+- [x] Waitlist form connected (28 Nov) to the Google Form "Shodh Website Interest Form" (WAITLIST_FORM in app.js). If you edit the form's options, keep them word for word the same as the site.
 - Deck details in ५ are placeholders. Price ranges (US $20–30, India ₹500–1,000; others "we'll confirm") are in PRICES at the top of the price code in app.js.
 - Swap the drawn deck (.deck-art) for a real photo when there is one.
 - Shantanu's line is a placeholder: "Nothing beats gully cricket with a season ball."
@@ -57,8 +57,14 @@ Game tweaks (branch game-tweaks):
 
 Later:
 
-- Card backs: a pattern page the same size as the card sheets, so people can print front and back, then cut.
-- Round-card printables.
+- [x] Card backs (lattice): round and quarter-page rectangular, in downloads/ and in Figma ("Card backs" section).
+- [x] Round-card printables: 3.5in, full 55-card deck and the small 6-symbol deck (31 cards). Rectangular deck as quarter pages, 2 cuts.
+
+Next up:
+
+- Mobile game, full-screen play (option C): table fills the screen after Start, header hides, floating ⏸ / hint / ✕ bar. Kolam journey: bottom sheet with the symbol after each match (drag up or "More" for the full description, countdown pauses). Beat the clock: "+1 Jalebi जिलेबी" ribbon, symbol chips on the finish sheet. Tap a symbol after a reveal to see its name. Pause sheet: Resume, Hints, Start over, Leave. Phones only; build on a new branch, test incl. iPhone SE, screenshots before merging.
+- Hi-res printing: switch the printables to the 720px originals in source-art/symbols-originals.zip (match files to ids by image similarity), make transparent copies, rebuild the PDFs.
+- Decide later: how people get the printables now (easter egg, after playing online, or a "print-on-my-own" option in the waitlist).
 
 - Proofread Marathi/Hindi names and meanings for symbols 25–57 (symbols.js).
 
