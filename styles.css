@@ -1231,10 +1231,8 @@ button.mode[aria-pressed="true"] .mode-name { color: var(--accent); }
 }
 
 .field-hint { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
-.form-price { padding: 14px 16px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 7%, var(--paper)); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
-.form-price-label { margin: 0; font-size: 12.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-deep); }
-.form-price-value { margin: 4px 0 0; font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--accent); }
-.form-price-note { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
+/* the price: a quiet hint under the country, not a headline (it may change) */
+.form-price #deck-price { color: var(--ink); font-weight: 500; }
 /* the drawing sits inside the box panel, between its title and the numbers */
 .in-box .deck-art { margin: 4px auto 18px; max-width: 500px; }
 .in-box-list { padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
@@ -1245,7 +1243,6 @@ button.mode[aria-pressed="true"] .mode-name { color: var(--accent); }
 /* after signing up, the button says so */
 .waitlist-form .cta.is-done { background: var(--accent-deep); }
 .waitlist-form .cta svg { width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; }
-.form-price-label span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink-soft); }
 .link-arrow[hidden] { display: none; }
 /* a wrong tap: the note, while new cards come */
 .miss-note { color: #c8532a; font-weight: 600; }

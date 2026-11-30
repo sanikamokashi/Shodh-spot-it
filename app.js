@@ -17,6 +17,7 @@
     email: '2087641843',   // Email
     country: '1273386935', // Country
     uses: '250141671',     // What would you use it for?
+    note: '1567830598',    // Questions, ideas or a hello?
   };
   const flags = window.SHODH_FLAGS || {};
 
@@ -387,10 +388,6 @@
     try { await navigator.clipboard.writeText(url); status.textContent = 'Link copied.'; }
     catch (e) { status.textContent = url; }
   }));
-  if (navigator.share) document.querySelectorAll('[data-share="native"]').forEach(btn => {
-    btn.hidden = false;
-    btn.addEventListener('click', () => navigator.share({ title: 'Shodh – The Culture Search', text: shareMsg, url }).catch(() => {}));
-  });
 
   /* ---------- Forms: sign-up and feedback ----------
      Both send nothing until their data-endpoint is set to a form service URL. */
@@ -455,6 +452,8 @@
       const body = new URLSearchParams();
       body.append('entry.' + WAITLIST_FORM.email, email.value.trim());
       body.append('entry.' + WAITLIST_FORM.country, country.value);
+      const note = waitlist.querySelector('#wl-note');
+      if (WAITLIST_FORM.note && note && note.value.trim()) body.append('entry.' + WAITLIST_FORM.note, note.value.trim());
       waitlist.querySelectorAll('input[name=use]:checked').forEach(c => body.append('entry.' + WAITLIST_FORM.uses, c.value));   // one entry per ticked box
       btn.disabled = true;
       try {
@@ -472,9 +471,9 @@
      When the page opens, the country is guessed from the browser's own time
      zone (nothing is looked up or sent anywhere) and can be changed in the form;
      the price line follows it. Adjust the ranges here. */
-  const PRICES = { 'United States': 'Around US $20–$30', 'India': 'Around ₹500–₹1,000' };
-  const PRICE_BOTH = 'Around US $20–$30 in the US, ₹500–₹1,000 in India';
-  const PRICE_OTHER = 'We’ll confirm a price for your country once we’ve worked out shipping';
+  const PRICES = { 'United States': 'Likely around US $20–$30', 'India': 'Likely around ₹500–₹1,000' };
+  const PRICE_BOTH = 'Likely around US $20–$30 in the US, ₹500–₹1,000 in India';
+  const PRICE_OTHER = 'We’ll work out a price for your country once we know the shipping';
   const ZONES = [
     [/^Asia\/(Kolkata|Calcutta)$/, 'India'],
     [/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Adak|Nome|Sitka|Metlakatla|Yakutat|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)$|^Pacific\/Honolulu$/, 'United States'],
@@ -482,7 +481,12 @@
   const priceEl = document.getElementById('deck-price');
   const countrySel = document.getElementById('wl-country');
   if (priceEl && countrySel) {
-    const showPrice = () => { priceEl.textContent = !countrySel.value ? PRICE_BOTH : PRICES[countrySel.value] || PRICE_OTHER; };
+    const rest = document.getElementById('deck-price-rest');
+    const showPrice = () => {
+      const known = !countrySel.value || PRICES[countrySel.value];
+      priceEl.textContent = !countrySel.value ? PRICE_BOTH : PRICES[countrySel.value] || PRICE_OTHER;
+      if (rest) rest.hidden = !known;   // "just enough to cover…" only follows an actual range
+    };
     let zone = '';
     try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* ignore */ }
     const guess = (ZONES.find(([re]) => re.test(zone)) || [])[1];

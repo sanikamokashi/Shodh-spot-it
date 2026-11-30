@@ -236,11 +236,7 @@
               <option>India</option>
               <option value="Other">Another country</option>
             </select>
-          </div>
-          <div class="form-price" aria-live="polite">
-            <p class="form-price-label">Expected price <span>(no payment today)</span></p>
-            <p class="form-price-value" id="deck-price">Around US $20–$30 in the US, ₹500–₹1,000 in India</p>
-            <p class="form-price-note">The price covers our printing and shipping costs.</p>
+            <p class="field-hint form-price" aria-live="polite"><span id="deck-price">Likely around US $20–$30 in the US, ₹500–₹1,000 in India</span><span id="deck-price-rest">, just enough to cover printing and shipping</span>. Nothing to pay today.</p>
           </div>
           <fieldset class="uses">
             <legend>What would you use it for? <span>(pick 1 or more)</span></legend>
@@ -248,6 +244,10 @@
             <label class="check"><input type="checkbox" name="use" value="As gifts for friends or family"> As gifts for friends or family</label>
             <label class="check"><input type="checkbox" name="use" value="Custom sets as gifts for events (Diwali, Birthday, Thread Ceremony)"> Custom sets as gifts for events (Diwali, Birthday, Thread Ceremony)</label>
           </fieldset>
+          <div class="field">
+            <label for="wl-note">Questions, ideas or a hello? <span>(optional)</span></label>
+            <textarea id="wl-note" name="note" rows="2"></textarea>
+          </div>
           <button class="cta" type="submit">Join the waitlist <span aria-hidden="true">→</span></button>
           <p class="form-msg" id="wl-msg" aria-live="polite"></p>
         </form>
@@ -256,7 +256,6 @@
             <div class="share-actions">
               <a class="cta cta-small" data-share="wa" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp <span aria-hidden="true">→</span></a>
               <button class="link-arrow" type="button" data-share="copy">Copy link</button>
-              <button class="link-arrow" type="button" data-share="native" hidden>More ways to share</button>
             </div>
             <p class="share-status" aria-live="polite"></p>
           </div>
@@ -291,7 +290,6 @@
             <div class="share-actions">
               <a class="cta cta-small" id="share-wa" data-share="wa" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp <span aria-hidden="true">→</span></a>
               <button class="link-arrow" type="button" id="share-copy" data-share="copy">Copy link</button>
-              <button class="link-arrow" type="button" id="share-native" data-share="native" hidden>More ways to share</button>
             </div>
             <p class="share-status" id="share-status" aria-live="polite"></p>
           </div>
