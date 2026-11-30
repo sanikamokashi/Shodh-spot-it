@@ -497,7 +497,7 @@
 
   /* ---------- From our family: each person's favourite symbol ----------
      The favourite's name curves over the top of the circle. One pick shows
-     still; "toss" (Parth) is a coin with one symbol on each side that turns
+     still; "toss" (Parth, Rishi) is a coin with one symbol on each side that turns
      over every few seconds. */
   const symImg = s => `<img src="${src(s)}" alt="${s.name}">`;
   document.querySelectorAll('.person-sym').forEach((box, n) => {
