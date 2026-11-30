@@ -34,10 +34,11 @@
   <header class="site-header">
     <div class="container header-inner">${brand('Shodh')}
       <nav class="site-nav" aria-label="Pages">
+        <a href="${home}"${here('home')}>Home</a>
         <a href="symbols.html"${here('symbols')}>Symbols</a>
         <a href="play.html"${here('play')}>Play</a>
         <a href="download.html"${here('download')} data-flag-off="waitlist">Download</a>
-        <a href="${page === 'home' ? '' : 'index.html'}#waitlist" data-flag="waitlist">Join the waitlist</a>
+        <a href="${page === 'home' ? '' : 'index.html'}#waitlist" class="nav-cta" data-flag="waitlist"><span class="nav-long">Join the waitlist</span><span class="nav-short">Waitlist</span></a>
       </nav>
     </div>
   </header>`;
@@ -50,7 +51,7 @@
         <a href="play.html">Play</a>
         <a href="download.html" data-flag-off="waitlist">Download</a>
         <a href="${page === 'home' ? '' : 'index.html'}#feedback" data-flag-off="waitlist">Say hello</a>
-        <a href="${page === 'home' ? '' : 'index.html'}#waitlist" data-flag="waitlist">Join the waitlist</a>
+        <a href="${page === 'home' ? '' : 'index.html'}#waitlist" class="nav-cta" data-flag="waitlist"><span class="nav-long">Join the waitlist</span><span class="nav-short">Waitlist</span></a>
         <a href="${page === 'play' ? '' : 'play.html'}#feedback" data-flag="waitlist">Say hello</a>
       </nav>
       <p>Made with love as a keepsake for Parth’s Munja ceremony.</p>

@@ -146,11 +146,20 @@ button { font: inherit; }
 .brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; margin-right: auto; }
 .brand-dev { font-family: var(--display); font-size: 30px; line-height: 1; color: var(--gold-deep); }
 .brand-en { font-family: var(--display); font-size: 19px; color: var(--ink); }
-/* The menu holds pages only (Symbols, Play, Download); home-page sections are on the side rail */
+/* The menu holds pages only (Home, Symbols, Play, then Download or the waitlist); home-page sections are on the side rail.
+   The page you're on gets a row of gold kolam dots, tucked just under the word. */
 .site-nav { display: flex; align-items: center; gap: 28px; font-weight: 500; font-size: 16px; }
-.site-nav a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink-soft); padding: 6px 0; border-bottom: 2px solid transparent; }
+.site-nav a { position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; color: var(--ink-soft); padding: 6px 0; }
 .site-nav a:hover { color: var(--accent); }
-.site-nav a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.site-nav a[aria-current="page"] { color: var(--accent); }
+.site-nav a[aria-current="page"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 3px;
+  background: radial-gradient(circle, var(--gold) 1.4px, transparent 1.7px) center / 7px 3px repeat-x;
+}
+/* Join the waitlist: the one button in the menu */
+.site-nav .nav-cta { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); transition: background-color .2s ease, color .2s ease; }
+.site-nav .nav-cta:hover { background: var(--accent); color: #fff; }
+.nav-short { display: none; }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; overflow: hidden; }
@@ -1018,7 +1027,12 @@ button.mode[aria-pressed="true"] .mode-name { color: var(--accent); }
 @media (max-width: 440px) {
   .brand-en { display: none; }
   .header-inner { gap: 16px; }
-  .site-nav { gap: 16px; font-size: 15px; }
+  .site-nav { gap: 14px; font-size: 15px; }
+  .site-nav .nav-cta { padding: 5px 10px; }
+}
+@media (max-width: 560px) {   /* "Join the waitlist" becomes "Waitlist" so the menu stays on one line */
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
 }
 
 /* ================= Symbols per card (play page) and the 8-symbol cards on phones ================= */
