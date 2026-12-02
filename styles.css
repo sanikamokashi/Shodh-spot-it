@@ -550,11 +550,11 @@ h3 { font-family: var(--body); font-weight: 600; font-size: 22px; line-height: 1
 .print-guide .print-links { margin: 0; }
 .guide-links { display: grid; gap: 6px; font-size: 15.5px; }
 .guide-links p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.guide-links b { min-width: 4.6em; font-weight: 600; color: var(--ink); }
+.guide-links b { min-width: 8.4em; font-weight: 600; color: var(--ink); }
 .guide-links a { color: var(--accent); font-weight: 600; }
 .guide-links span { color: var(--line-gold); }
 .guide-top { margin: 0 0 32px; }
-@media (max-width: 640px) { .print-guide { grid-template-columns: 48px minmax(0, 1fr); } .print-guide img { width: 48px; height: 48px; } .print-guide .print-links, .print-guide .guide-links { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .print-guide { grid-template-columns: 48px minmax(0, 1fr); } .print-guide img { width: 48px; height: 48px; } .print-guide .print-links, .print-guide .guide-links { grid-column: 1 / -1; } .guide-links { gap: 12px; } .guide-links b { flex-basis: 100%; min-width: 0; } }
 .symbol img { grid-area: pic; width: 80px; height: 80px; object-fit: contain; align-self: start; mix-blend-mode: multiply; }
 .symbol h3 { grid-area: title; margin: 0; font-size: 20px; line-height: 1.25; align-self: end; }
 .symbol .name { grid-area: name; display: flex; align-items: center; gap: 14px; margin-top: 4px; align-self: start; }
